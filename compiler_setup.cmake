@@ -48,8 +48,22 @@ if (IS_CROSS_COMPILE)
     set(CMAKE_SYSTEM_NAME Linux)
     set(CMAKE_SYSTEM_PROCESSOR aarch64)
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--as-needed")
+    if ("${CMAKE_HOST_SYSTEM_NAME}" STREQUAL "Darwin")
+        # Prebuilt libasound.so targets the board's newer glibc than the macOS
+        # cross sysroot (2.28); let the target's runtime loader resolve those.
+        set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--allow-shlib-undefined")
+    endif()
     set(TOOLCHAIN_PREFIX "")
-    if (PLATFORM_BOARD STREQUAL "Raspberry_Pi")
+    if ("${CMAKE_HOST_SYSTEM_NAME}" STREQUAL "Darwin")
+        # macOS host: Arm publishes no macOS build of the aarch64-none-linux-gnu
+        # toolchain; platform_prepare.py installs the macOS-native
+        # aarch64-unknown-linux-gnu toolchain under this folder instead.
+        get_filename_component(TOOLCHAIN_PREFIX "${TOOLCHAIN_PATH}/aarch64-unknown-linux-gnu-15.2-darwin/bin" ABSOLUTE)
+        if(NOT EXISTS "${TOOLCHAIN_PREFIX}")
+            message(FATAL_ERROR "Toolchain directory does not exist: ${TOOLCHAIN_PREFIX}")
+        endif()
+        get_filename_component(TOOLCHAIN_PREFIX "${TOOLCHAIN_PREFIX}/aarch64-unknown-linux-gnu-" ABSOLUTE)
+    elseif (PLATFORM_BOARD STREQUAL "Raspberry_Pi")
         get_filename_component(TOOLCHAIN_PREFIX "${TOOLCHAIN_PATH}/aarch64-none-linux-gnu-14.2-2024.10/bin" ABSOLUTE)
         # TOOLCHAIN_PREFIX Check
         if(NOT EXISTS "${TOOLCHAIN_PREFIX}")
