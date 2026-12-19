@@ -42,6 +42,25 @@ AARCH64_10_3_TOOLCHAIN_CONFIGS = {
     },
 }
 
+# macOS hosts: Arm publishes no macOS build of the aarch64-none-linux-gnu
+# toolchain, so use the macOS-native build from
+# https://github.com/messense/homebrew-macos-cross-toolchains (GCC 15.2.0,
+# glibc 2.28, binutils 2.45, prefixed aarch64-unknown-linux-gnu-).
+AARCH64_DARWIN_TOOLCHAIN_CONFIGS = {
+    "darwin_arm64": {
+        "url": "https://github.com/messense/homebrew-macos-cross-toolchains/releases/download/v15.2.0/aarch64-unknown-linux-gnu-aarch64-darwin.tar.gz",
+        "sha256": "0f224db36d8572489f09ed5bce39f189eee998f9ab4f8ea07f510d6c7078caa3",
+        "filename": "aarch64-unknown-linux-gnu-15.2.0-darwin-arm64.tar.gz",
+        "folder": "aarch64-unknown-linux-gnu-15.2-darwin",
+    },
+    "darwin_x86_64": {
+        "url": "https://github.com/messense/homebrew-macos-cross-toolchains/releases/download/v15.2.0/aarch64-unknown-linux-gnu-x86_64-darwin.tar.gz",
+        "sha256": "7fa485313b7049d57c5de56bf876d5c4648ebfd736f86a8f4739596218523127",
+        "filename": "aarch64-unknown-linux-gnu-15.2.0-darwin-x86_64.tar.gz",
+        "folder": "aarch64-unknown-linux-gnu-15.2-darwin",
+    },
+}
+
 # https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads
 AARCH64_13_3_TOOLCHAIN_CONFIGS = {
     "linux": {
@@ -58,6 +77,7 @@ AARCH64_13_3_TOOLCHAIN_CONFIGS = {
         "filename": "arm-gnu-toolchain-13.3.rel1-mingw-w64-i686-aarch64-none-linux-gnu.zip",
         "folder": "aarch64-none-linux-gnu-13.3-2024.04",
     },
+    **AARCH64_DARWIN_TOOLCHAIN_CONFIGS,
 }
 
 # https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads
@@ -76,6 +96,7 @@ AARCH64_14_2_TOOLCHAIN_CONFIGS = {
         "filename": "arm-gnu-toolchain-14.2.rel1-mingw-w64-i686-aarch64-none-linux-gnu.zip",
         "folder": "aarch64-none-linux-gnu-14.2-2024.10",
     },
+    **AARCH64_DARWIN_TOOLCHAIN_CONFIGS,
 }
 
 # ============================================================================
@@ -213,6 +234,9 @@ def get_toolchain_config(toolchain_config):
     # Windows includes multiple variants
     if sys_name.startswith("mingw") or sys_name == "windows":
         sys_name = "windows"
+    elif sys_name == "darwin":
+        machine = platform.machine().lower()
+        sys_name = "darwin_arm64" if machine in ("arm64", "aarch64") else "darwin_x86_64"
     
     config = toolchain_config.get(sys_name)
     
