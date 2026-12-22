@@ -13,12 +13,20 @@
 
 #if defined(__aarch64__) || defined(__ARM_ARCH_ISA_A64)
 
-/* Local vector types: some glibc sysroots (e.g. 2.17 / 2.28) ship
- * bits/math-vector.h as a stub that never declares __f32x4_t / __f64x2_t,
- * even with GCC >= 13. These definitions are ABI-compatible with the types
- * used by newer glibc headers. */
+/* Match the sysroot's own vector types so these definitions agree with the
+ * _ZGV* declarations in newer glibc math-vector.h on Linux toolchains. Older
+ * stub headers (glibc 2.17 / 2.28) do not declare __f32x4_t, so use the
+ * compiler's built-in vector types / an ABI-compatible fallback there. */
+#if defined(__clang__)
+typedef float mvec_f32x4_t __attribute__((neon_vector_type(4)));
+typedef double mvec_f64x2_t __attribute__((neon_vector_type(2)));
+#elif (__GNUC__ >= 9)
+typedef __Float32x4_t mvec_f32x4_t;
+typedef __Float64x2_t mvec_f64x2_t;
+#else
 typedef float mvec_f32x4_t __attribute__((vector_size(16)));
 typedef double mvec_f64x2_t __attribute__((vector_size(16)));
+#endif
 
 // Single precision (float) vector functions - 4 elements
 __attribute__((__aarch64_vector_pcs__))
